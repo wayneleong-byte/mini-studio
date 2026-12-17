@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Studio 功能及操作簡介</title>
+  <style>
+    :root { color-scheme: light dark; --fg: #1a1a1a; --muted: #555; --border: #ddd; --bg: #fff; --code: #f5f5f5; }
+    @media (prefers-color-scheme: dark) {
+      :root { --fg: #f2f2f2; --muted: #aaa; --border: #444; --bg: #121212; --code: #1e1e1e; }
+    }
+    body { font-family: "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.65; max-width: 52rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: var(--fg); background: var(--bg); }
+    h1, h2, h3 { line-height: 1.3; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.25rem; margin-top: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    h3 { font-size: 1.05rem; margin-top: 1.25rem; }
+    p, li { color: var(--fg); }
+    .muted { color: var(--muted); font-size: 0.95rem; }
+    code, pre { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; background: var(--code); }
+    code { padding: 0.1em 0.35em; border-radius: 4px; }
+    pre { padding: 0.9rem 1rem; overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }
+    th, td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }
+    th { background: var(--code); }
+    ul { padding-left: 1.25rem; }
+    .note { border-left: 3px solid var(--border); padding: 0.35rem 0.75rem; margin: 1rem 0; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <h1>Mini Studio 功能及操作簡介</h1>
+  <p class="muted">本文件說明 Mini Studio（原 Super Studio）的功能、安裝設定與日常操作。不含畫面截圖與作品案例。</p>
+
+  <h2>1. 這是什麼</h2>
+  <p>Mini Studio 是以 <strong>Next.js + TypeScript</strong> 撰寫的本機前端工作台，透過瀏覽器操作本機 <strong>ComfyUI</strong>，進行圖片、影片、音樂與 3D 等生成。生成一律在你自己的電腦上執行，預設不依賴雲端生圖／生片 API。</p>
+
+  <h2>2. 主要功能</h2>
+  <ul>
+    <li><strong>文生圖／圖生圖／圖片編輯</strong>：可選 z-image、Qwen-Image-2.1、MOSS-Image、MiniMax H3 Image 等（以你本機已安裝的權重為準）。</li>
+    <li><strong>文生影片／圖生影片</strong>：MiniMax H3、FastVideo FastH3、LTX 2.3／2.5 等。</li>
+    <li><strong>圖片／影片放大</strong>、文生音樂、圖片轉 3D、自訂 ComfyUI 工作流。</li>
+    <li><strong>生成佇列</strong>、畫廊與歷史、即時進度（WebSocket）。</li>
+    <li><strong>提示詞優化</strong>（選用）：接本機 OpenAI 相容 API（例如 Ollama／LM Studio）。</li>
+    <li><strong>配置檢查</strong>：依本機 GPU／VRAM（及可取得的系統記憶體）對照模型需求，標示適合／勉強／不足／未知；不阻止手動選擇。</li>
+  </ul>
+
+  <h2>3. 環境需求</h2>
+  <ul>
+    <li>Windows／macOS／Linux（文件以 Windows 本機路徑為例時會標明「範例」）。</li>
+    <li><strong>Node.js ≥ 20</strong></li>
+    <li>已可執行的 <strong>ComfyUI</strong>（建議近期版本；部分模型模板要求更高版本，見各模型官方說明）。</li>
+    <li>NVIDIA GPU 與對應驅動（實際能否跑某模型見「配置檢查」與模型官方 VRAM 表）。</li>
+    <li>足夠磁碟空間存放模型權重（常達數十 GB 以上）。</li>
+  </ul>
+
+  <h2>4. 安裝與啟動</h2>
+  <h3>4.1 取得程式</h3>
+  <pre><code>git clone https://github.com/&lt;你的帳號&gt;/mini-studio.git
+cd mini-studio
+npm install</code></pre>
+
+  <h3>4.2 啟動 Mini Studio</h3>
+  <pre><code>npm run dev</code></pre>
+  <p>預設開發伺服器為 <code>http://127.0.0.1:3000/</code>（若專案附有 LAN proxy，亦可能以前端 3000、Next 3001 的組合啟動；請依倉庫 README 為準）。</p>
+
+  <h3>4.3 啟動 ComfyUI</h3>
+  <p>請先在本機啟動 ComfyUI，並確認可開啟 <code>http://127.0.0.1:8188</code>。範例（路徑請改成你自己的安裝位置）：</p>
+  <pre><code># 範例：以 Python 啟動 ComfyUI（請替換為你的實際路徑）
+python main.py --listen 127.0.0.1 --port 8188</code></pre>
+  <p class="note">若你需要完全離線生成，請依自己的 ComfyUI 設定加上離線相關參數；Mini Studio 本身只連你設定的本機／區網 ComfyUI 位址。</p>
+
+  <h3>4.4 在設定頁連接 ComfyUI</h3>
+  <ol>
+    <li>開啟 Mini Studio →「設定」。</li>
+    <li>填入 ComfyUI 地址，例如 <code>http://127.0.0.1:8188</code>。</li>
+    <li>按測試連接；成功後會顯示系統資訊，並可使用「配置檢查」。</li>
+  </ol>
+
+  <h2>5. 模型權重放哪裡</h2>
+  <p>權重由 <strong>ComfyUI</strong> 載入，不是放在 Mini Studio 專案目錄內。一般對應：</p>
+  <table>
+    <thead><tr><th>用途</th><th>ComfyUI 目錄（相對 ComfyUI 根目錄）</th></tr></thead>
+    <tbody>
+      <tr><td>擴散／UNET</td><td><code>models/diffusion_models/</code> 或 <code>models/checkpoints/</code>（視節點而定）</td></tr>
+      <tr><td>文字編碼器 CLIP</td><td><code>models/text_encoders/</code></td></tr>
+      <tr><td>VAE</td><td><code>models/vae/</code></td></tr>
+      <tr><td>LoRA</td><td><code>models/loras/</code></td></tr>
+    </tbody>
+  </table>
+  <p>各模式需要的檔名以 Mini Studio 內建模型清單與 ComfyUI 官方模板為準。缺少權重時，介面會標示「權重未齊」，不會改用未聲明的替代檔。</p>
+  <p class="note">請勿把大型模型檔、API 金鑰、個人生成作品提交到 Git 倉庫。</p>
+
+  <h2>6. 日常操作</h2>
+  <ol>
+    <li>左側選擇模式（文生圖、圖生影片等）。</li>
+    <li>右側填提示詞與參數；需要時上傳或從畫廊拖入參考圖。</li>
+    <li>確認所選模型權重已齊，再按「生成」。</li>
+    <li>進度會即時更新；完成後結果出現在畫廊，可下載或再處理。</li>
+    <li>多個任務會進入「生成佇列」，可調整順序或中斷。</li>
+  </ol>
+
+  <h2>7. 配置檢查怎麼看</h2>
+  <p>路徑：設定頁 →「配置檢查（模型是否適合這部電腦）」。</p>
+  <ul>
+    <li><strong>適合</strong>：偵測到的 VRAM（及如有要求的 RAM）達到已收錄的需求。</li>
+    <li><strong>勉強</strong>：低於需求但達到約 75% 以上；可能需降解析度或 ComfyUI lowvram／offload。</li>
+    <li><strong>不足</strong>：明顯低於需求。</li>
+    <li><strong>未知</strong>：尚無可靠公開需求數字——不代表不能跑，只是無法自動判斷。</li>
+  </ul>
+  <p>需求數字附來源連結；標「非官方推估」者僅供參考。檢查<strong>不會</strong>鎖死模型選單。</p>
+
+  <h2>8. 常見注意</h2>
+  <ul>
+    <li>首次使用請先確認 ComfyUI 與 Mini Studio 都在本機可開啟。</li>
+    <li>不同電腦的 GPU／VRAM 不同，請先看配置檢查再下載大型權重。</li>
+    <li>區網其他裝置開啟時，請注意只暴露你願意分享的服務，並避免把未經保護的埠對公眾網路開放。</li>
+    <li>本簡介不包含畫面截圖與作品案例；進階節點與工作流細節請見倉庫 README 與 ComfyUI 官方文件。</li>
+  </ul>
+
+  <p class="muted">文件版本與 Mini Studio 開源倉庫一併維護。路徑若寫成 <code>C:\Users\...\</code> 僅為範例，請改成你的實際位置。</p>
+</body>
+</html>

@@ -1,0 +1,101 @@
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+.pnpm-debug.log
+.pnp*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Environment files / secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env*.local
+*.pem
+*.key
+*token*
+*secret*
+credentials.json
+
+# Logs / pids
+logs/
+*.log
+*.pids
+lan-stack.pids
+
+# Build directories / Next.js
+dist/
+build/
+.next/
+out/
+dev-dist/
+.turbo/
+coverage/
+.vercel/
+
+# TypeScript
+*.tsbuildinfo
+
+# Lint caches
+.eslintcache
+
+# Local backups / agent scratch (do not publish)
+bak-*/
+_t*/
+_patch_*.py
+_start_*.ps1
+_wait_*.ps1
+_verify_*.ps1
+*.bak
+*.bak-*
+*.backup
+
+# Generated media / models (never publish)
+*.safetensors
+*.gguf
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.mp4
+*.webm
+*.glb
+*.mp3
+*.wav
+*.png
+*.jpg
+*.jpeg
+*.webp
+!docs/**/*.png
+output/
+outputs/
+ComfyUI/
+models/
+
+# Local tool state
+.raea/
+**/.raea/
+
+scripts/.scrapling-runs.log
