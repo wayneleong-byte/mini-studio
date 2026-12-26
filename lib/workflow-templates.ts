@@ -186,10 +186,12 @@ function buildVideoWorkflow(params: GenerationParams, withFrames: boolean): Reco
 
   const frames = frameCountForDuration(params.duration ?? 5);
   const turbo = (params.turboMode ?? false) && family.id === 'minimax-h3';
+  const sulphurTame =
+    !!(params.sulphurTameLora) && family.id === 'minimax-h3' && !turbo;
   const steps = turbo ? 8 : 20;
   const nodes = baseVideoNodes(params);
 
-  const modelRef = turbo ? ['lora_turbo', 0] : ['1', 0];
+  let modelRef: [string, number] = ['1', 0];
   if (turbo) {
     nodes['lora_turbo'] = {
       class_type: 'LoraLoaderModelOnly',
@@ -200,6 +202,18 @@ function buildVideoWorkflow(params: GenerationParams, withFrames: boolean): Reco
         strength_model: 1,
       },
     } as WorkflowNode;
+    modelRef = ['lora_turbo', 0];
+  } else if (sulphurTame) {
+    // Tame 元數據：minimax_h3_kind=per_layer_strengths、reload_strength=1.0（逐層力度已烤進檔）
+    nodes['lora_sulphur_tame'] = {
+      class_type: 'LoraLoaderModelOnly',
+      inputs: {
+        model: ['1', 0],
+        lora_name: 'minimax_S3_tuned_Tame.safetensors',
+        strength_model: 1,
+      },
+    } as WorkflowNode;
+    modelRef = ['lora_sulphur_tame', 0];
   }
 
   const h3Inputs: Record<string, unknown> = {

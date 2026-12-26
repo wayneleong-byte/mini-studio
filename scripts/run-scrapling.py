@@ -20,6 +20,8 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 BASE_BUNDLE = SCRIPT_DIR / ".ca-bundle.pem"
 RUN_LOG = SCRIPT_DIR / ".scrapling-runs.log"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+DNS_PROXY_URL = ""
+DNS8888_LOG = SCRIPT_DIR / ".scrapling-dns8888.log"
 
 
 def _log(msg: str) -> None:
@@ -584,6 +586,8 @@ def _download_images(page, page_url: str, selector: str, selector_type: str, ver
     errors: list[dict] = []
     used: set[str] = set()
     session_kwargs = {"timeout": 30, "retries": 2, "retry_delay": 1}
+    if DNS_PROXY_URL:
+        session_kwargs["proxy"] = DNS_PROXY_URL
     if verify is False:
         session_kwargs["verify"] = False
     elif isinstance(verify, str) and verify:
@@ -624,16 +628,58 @@ def _download_images(page, page_url: str, selector: str, selector_type: str, ver
     }
 
 
-def _call_fetcher(cls_name: str, Fetcher, StealthyFetcher, url: str, method: str, verify, disable_resources: bool = True):
+
+def _missing_selector_message(selector: str, selector_type: str) -> str:
+    raw = (selector or "").strip()
+    name = ""
+    if selector_type == "xpath":
+        m = re.search(r"(?:^|/)([A-Za-z][\w-]*)\s*(?:\[[^\]]*\])?\s*$", raw)
+        if m and raw in ("//" + m.group(1), "/" + m.group(1), m.group(1)):
+            name = m.group(1)
+    else:
+        m = re.fullmatch(r"[A-Za-z][\w-]*", raw)
+        if m:
+            name = m.group(0)
+    if name:
+        return "本身沒有 " + name
+    return "本身沒有符合「" + raw + "」的內容"
+
+
+def _page_markdown(page) -> str:
+    vendor = SCRIPT_DIR / "scrapling-vendor"
+    if vendor.is_dir():
+        vendor_s = str(vendor)
+        if vendor_s not in sys.path:
+            sys.path.insert(0, vendor_s)
+    md = getattr(page, "markdown", None)
+    if callable(md):
+        out = md()
+        if not isinstance(out, str):
+            out = str(out)
+        return out
+    to_md = getattr(page, "to_markdown", None)
+    if callable(to_md):
+        out = to_md()
+        return out if isinstance(out, str) else str(out)
+    if hasattr(page, "get_all_text"):
+        return page.get_all_text()
+    return str(page)
+
+
+def _call_fetcher(cls_name: str, Fetcher, StealthyFetcher, url: str, method: str, verify, disable_resources: bool = True, proxy: str = ""):
     if cls_name == "stealthy":
         # disable_resources drops image requests; leave it off when we will harvest img URLs from the DOM.
         kwargs = {"headless": True, "disable_resources": disable_resources}
+        if proxy:
+            kwargs["proxy"] = proxy
         if hasattr(StealthyFetcher, "fetch"):
             return StealthyFetcher.fetch(url, **kwargs)
         if hasattr(StealthyFetcher, "get"):
             return StealthyFetcher.get(url)
         raise AttributeError("StealthyFetcher 沒有 fetch/get，請檢查本機 Scrapling 版本")
     kwargs = {}
+    if proxy:
+        kwargs["proxy"] = proxy
     if verify is False:
         kwargs["verify"] = False
     elif isinstance(verify, str) and verify:
@@ -669,6 +715,30 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    global DNS_PROXY_URL
+    proxy_server = None
+    try:
+        from dns8888_proxy import Dns8888Proxy
+        proxy_server = Dns8888Proxy(DNS8888_LOG)
+        DNS_PROXY_URL = proxy_server.start()
+        _log("dns8888 proxy=" + DNS_PROXY_URL + " resolver=8.8.8.8")
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": f"無法啟動 8.8.8.8 臨時代理：{exc}"}, ensure_ascii=False))
+        return 1
+
+    try:
+        return _run_scrapling(args, proxy_server)
+    finally:
+        if proxy_server is not None:
+            try:
+                proxy_server.stop()
+            except Exception as exc:
+                _log("dns8888 proxy stop failed: " + str(exc))
+        DNS_PROXY_URL = ""
+        _log("dns8888 restored pid=" + str(os.getpid()))
+
+
+def _run_scrapling(args, proxy_server) -> int:
     bundle = _install_ca_env()
     verify: bool | str
     if args.insecure:
@@ -695,6 +765,7 @@ def main() -> int:
         page = _call_fetcher(
             args.fetcher, Fetcher, StealthyFetcher, args.url, args.method, verify,
             disable_resources=not args.download_images,
+            proxy=DNS_PROXY_URL,
         )
     except Exception as exc:
         retried = False
@@ -710,7 +781,8 @@ def main() -> int:
                     os.environ[key] = extra
                 try:
                     page = _call_fetcher(
-                        args.fetcher, Fetcher, StealthyFetcher, args.url, args.method, extra
+                        args.fetcher, Fetcher, StealthyFetcher, args.url, args.method, extra,
+                        proxy=DNS_PROXY_URL,
                     )
                     retried = True
                     _log(f"retry after AIA bundle succeeded for {args.url}")
@@ -724,6 +796,7 @@ def main() -> int:
             return 1
 
     selected = None
+    selector_missing = False
     try:
         if args.selector:
             if args.selector_type == "xpath":
@@ -731,29 +804,28 @@ def main() -> int:
             else:
                 found = page.css(args.selector)
             items = found if isinstance(found, list) else [found]
+            matched = [item for item in items if item is not None]
             texts = []
-            for item in items:
-                if item is None:
-                    continue
+            for item in matched:
                 if hasattr(item, "get_all_text"):
                     texts.append(item.get_all_text())
                 elif hasattr(item, "text"):
                     texts.append(str(item.text))
                 else:
                     texts.append(str(item))
-            selected = "\n".join(t.strip() for t in texts if t and str(t).strip())
+            if not matched:
+                selector_missing = True
+                selected = _missing_selector_message(args.selector, args.selector_type)
+            else:
+                selected = "\n".join(t.strip() for t in texts if t and str(t).strip())
         if args.format == "html":
             body = getattr(page, "body", None) or getattr(page, "html", None) or str(page)
             output = selected if selected is not None else str(body)
         elif args.format == "markdown":
             if selected is not None:
                 output = selected
-            elif hasattr(page, "to_markdown"):
-                output = page.to_markdown()
-            elif hasattr(page, "markdown"):
-                output = page.markdown
             else:
-                output = page.get_all_text() if hasattr(page, "get_all_text") else str(page)
+                output = _page_markdown(page)
         else:
             output = selected if selected is not None else (
                 page.get_all_text() if hasattr(page, "get_all_text") else str(page)

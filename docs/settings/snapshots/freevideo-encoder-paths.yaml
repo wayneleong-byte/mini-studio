@@ -1,0 +1,6 @@
+{
+  "freevideo": {
+    "base_path": "C:\\Users\\user\\FreeVideo\\models\\encoder",
+    "text_encoders": "text_encoders/"
+  }
+}

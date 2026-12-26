@@ -6,6 +6,9 @@ import { comfyuiClient } from '@/lib/comfyui-client';
 export const OFFICIAL_H3_TURBO_LORA =
   'minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors';
 
+export const SULPHUR_TAME_LORA =
+  'minimax_S3_tuned_Tame.safetensors';
+
 const MODEL_FOLDERS = [
   'checkpoints',
   'diffusion_models',
@@ -83,6 +86,9 @@ export function requiredFilesFor(mode: Mode, params: Partial<GenerationParams>):
       });
       if (family.id === 'minimax-h3' && params.turboMode) {
         files.push(params.loraName || OFFICIAL_H3_TURBO_LORA);
+      }
+      if (family.id === 'minimax-h3' && params.sulphurTameLora && !params.turboMode) {
+        files.push(SULPHUR_TAME_LORA);
       }
       return files;
     }

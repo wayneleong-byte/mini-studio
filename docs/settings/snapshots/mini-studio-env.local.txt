@@ -1,0 +1,3 @@
+COMFYUI_ROOT=C:\Users\user\ComfyUI_windows_portable\ComfyUI
+COMFYUI_OUTPUT_DIR=C:\Users\user\ComfyUI_windows_portable\ComfyUI\output
+COMFYUI_INPUT_DIR=C:\Users\user\ComfyUI_windows_portable\ComfyUI\input

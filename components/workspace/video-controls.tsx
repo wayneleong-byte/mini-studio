@@ -44,7 +44,12 @@ export function VideoControls({ showTurbo = true }: { showTurbo?: boolean }) {
   const isLtx = isLtxVideoModel(params.videoModelId);
   const isSulphur3 = params.videoModelId === 'sulphur-3';
   const modelIndex = loaded ? getCachedModelIndex() : null;
-  const videoReady = (videoModelId: VideoModelId, turboMode: boolean, lastFrameName?: string) => {
+  const videoReady = (
+    videoModelId: VideoModelId,
+    turboMode: boolean,
+    lastFrameName?: string,
+    sulphurTameLora?: boolean,
+  ) => {
     if (!modelIndex) return { ready: true, missing: [] as string[] };
     return evaluateReadiness(
       modelIndex,
@@ -52,6 +57,7 @@ export function VideoControls({ showTurbo = true }: { showTurbo?: boolean }) {
         videoModelId,
         turboMode,
         lastFrameName,
+        sulphurTameLora,
       }),
     );
   };
@@ -63,6 +69,7 @@ export function VideoControls({ showTurbo = true }: { showTurbo?: boolean }) {
     (params.videoModelId as VideoModelId) || 'minimax-h3',
     !!params.turboMode && !isFastH3 && !isLtx && !isSulphur3,
     params.lastFrameName,
+    !!params.sulphurTameLora && !params.turboMode,
   );
   const currentVideoMissing = currentVideo.ready ? '' : formatMissing(currentVideo.missing);
   const aspectRatio = findVideoAspectRatio(params.width, params.height, params.videoAspectRatio);
@@ -122,13 +129,19 @@ export function VideoControls({ showTurbo = true }: { showTurbo?: boolean }) {
       vaeName: undefined,
       audioVaeName: undefined,
       loraName: undefined,
+      sulphurTameLora: false,
     };
     if (v === 'fasth3') {
       updateParams({ ...reset, videoModelId: 'fastvideo-fasth3', turboMode: false });
     } else if (v === 'ltx-2.3' || v === 'ltx-2.5' || v === 'sulphur-3') {
       updateParams({ ...reset, videoModelId: v, turboMode: false });
     } else {
-      updateParams({ ...reset, videoModelId: 'minimax-h3', turboMode: v === 'turbo' });
+      updateParams({
+        ...reset,
+        videoModelId: 'minimax-h3',
+        turboMode: v === 'turbo',
+        sulphurTameLora: false,
+      });
     }
   };
 
@@ -276,8 +289,28 @@ export function VideoControls({ showTurbo = true }: { showTurbo?: boolean }) {
           <Label>TURBO</Label>
           <Switch
             checked={!!params.turboMode}
-            onCheckedChange={(v) => updateParams({ turboMode: v })}
+            onCheckedChange={(v) =>
+              updateParams({ turboMode: v, sulphurTameLora: v ? false : params.sulphurTameLora })
+            }
           />
+        </div>
+      )}
+
+      {!isFastH3 && !isLtx && !isSulphur3 && !params.turboMode && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label>Sulphur 風格 LoRA（Tame）</Label>
+            <Switch
+              checked={!!params.sulphurTameLora}
+              onCheckedChange={(v) =>
+                updateParams({ sulphurTameLora: v, turboMode: v ? false : params.turboMode })
+              }
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            疊在已裝 MiniMax H3 上；載入 strength 1.0（檔案已含逐層力度）。約 9.5&nbsp;GB LoRA，合計可能超過
+            24&nbsp;GB 顯示記憶體。
+          </p>
         </div>
       )}
 

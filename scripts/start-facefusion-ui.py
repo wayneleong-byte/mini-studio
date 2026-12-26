@@ -16,6 +16,22 @@ ROOT_PATH = os.environ.get("FACEFUSION_ROOT_PATH", "/facefusion-ui")
 SERVER_NAME = os.environ.get("FACEFUSION_SERVER_NAME", "127.0.0.1")
 
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "0")
+
+# onnxruntime-gpu needs CUDA 13 and cuDNN 9. This env has no NVIDIA pip packages.
+# Reuse the DLLs already installed with ComfyUI's torch, without changing ComfyUI.
+_CUDA_DLL_DIR = os.path.join(
+    os.path.expanduser("~"),
+    "ComfyUI_windows_portable",
+    "python_embeded",
+    "Lib",
+    "site-packages",
+    "torch",
+    "lib",
+)
+if os.path.isdir(_CUDA_DLL_DIR):
+    os.environ["PATH"] = _CUDA_DLL_DIR + os.pathsep + os.environ.get("PATH", "")
+    if hasattr(os, "add_dll_directory"):
+        os.add_dll_directory(_CUDA_DLL_DIR)
 os.chdir(FF_DIR)
 if FF_DIR not in sys.path:
     sys.path.insert(0, FF_DIR)

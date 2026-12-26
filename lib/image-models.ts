@@ -111,6 +111,19 @@ export const IMAGE_MODEL_FAMILIES: ImageModelFamily[] = [
     studioWorkflowId: 'qwen-9step',
   },
   {
+    id: 'qwen-image-2.1-turbo',
+    kind: 'qwen-image-2.1',
+    label: 'Qwen-Image-2.1 Turbo（INT8）',
+    description: 'FreeVideo 圖像模型 Qwen-Image-2.1 Turbo INT8：固定 8 步、CFG 1',
+    clipType: 'qwen_image',
+    defaults: {
+      unetName: 'qwen_image_2.1_turbo_int8_convrot.safetensors',
+      clipName: 'qwen3vl_8b_int8_convrot.safetensors',
+      vaeName: 'qwen_image_2.1_vae_bf16.safetensors',
+    },
+    recommended: { steps: 8, cfg: 1 },
+  },
+  {
     id: 'moss-image',
     kind: 'moss-image',
     label: 'MOSS-Image',
@@ -135,6 +148,19 @@ export const IMAGE_MODEL_FAMILIES: ImageModelFamily[] = [
     clipType: 'minimax',
     defaults: {
       unetName: 'minimax_h3_image_pruned_w4a8.safetensors',
+      clipName: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors',
+      vaeName: 'minimax_h3_image_vae_fp16.safetensors',
+    },
+    recommended: { steps: 6, cfg: 1 },
+  },
+  {
+    id: 'minimax-h3-image-int8',
+    kind: 'minimax-h3-image',
+    label: 'MiniMax H3 Image（INT8）',
+    description: 'FreeVideo 圖像模型 MiniMax H3 Image pruned INT8：6 步、無需 CFG',
+    clipType: 'minimax',
+    defaults: {
+      unetName: 'minimax_h3_image_pruned_int8_convrot.safetensors',
       clipName: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors',
       vaeName: 'minimax_h3_image_vae_fp16.safetensors',
     },

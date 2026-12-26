@@ -58,6 +58,8 @@ export interface GenerationParams {
   duration?: number;
   fps?: number;
   turboMode?: boolean;
+  /** 在已裝 MiniMax H3 上疊 Sulphur 風格 LoRA（Tame）；與 Turbo 互斥。預設 strength 1.0（檔案 reload_strength）。 */
+  sulphurTameLora?: boolean;
   videoModelId?: 'minimax-h3' | 'sulphur-3' | 'fastvideo-fasth3' | 'ltx-2.3' | 'ltx-2.5';
   /** 已選的影片比例標籤（例如 `16:9`）；用於自訂寬高時維持比例按鈕選取。 */
   videoAspectRatio?: string;

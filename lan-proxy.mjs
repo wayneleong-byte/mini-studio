@@ -94,8 +94,16 @@ function proxyUpgrade(req, clientSocket, head) {
     const lines = [`${req.method} ${destPath} HTTP/1.1`];
     for (const [key, value] of Object.entries(req.headers)) {
       if (value === undefined) continue;
+      const lower = key.toLowerCase();
+      // ComfyUI 會拒絕來自 Mini Studio 頁面的 Origin，轉發時改成本機 ComfyUI 自己的來源。
+      if (toComfy && lower === 'origin') continue;
+      if (toComfy && lower === 'host') continue;
       const val = Array.isArray(value) ? value.join(', ') : value;
       lines.push(`${key}: ${val}`);
+    }
+    if (toComfy) {
+      lines.push(`Host: ${COMFY_HOST}:${COMFY_PORT}`);
+      lines.push(`Origin: http://${COMFY_HOST}:${COMFY_PORT}`);
     }
     lines.push('', '');
     dest.write(lines.join('\r\n'));
